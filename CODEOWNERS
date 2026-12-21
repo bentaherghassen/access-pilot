@@ -1,0 +1,17 @@
+# ==============================================================================
+# CODEOWNERS
+# ==============================================================================
+# This file defines individuals or teams that are responsible for code in the repository.
+# For more details, see: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Default owner for everything in the repository
+*       @bentaherghassen
+
+# Core directories
+/backend/           @bentaherghassen
+/mobile/    @bentaherghassen
+/web/       @bentaherghassen
+/tests/              @bentaherghassen
+/AI/                @bentaherghassen
+/docs/              @bentaherghassen
+/.github/           @bentaherghassen

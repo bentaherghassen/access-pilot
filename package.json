@@ -1,0 +1,14 @@
+{
+  "name": "accesspilot",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "postinstall": "npm --prefix web install --no-audit --no-fund",
+    "dev": "node scripts/generate-secrets.mjs && node web/dev-bridge.mjs",
+    "dev:local": "node scripts/run-local.mjs",
+    "build": "npm --prefix web run build",
+    "lint": "npm --prefix web run lint",
+    "secrets:generate": "node scripts/generate-secrets.mjs"
+  }
+}

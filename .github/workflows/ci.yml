@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend Lint, Typecheck & Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.15"
+          allow-prereleases: true
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install backend dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Report existing repository Ruff baseline
+        run: ruff check . --output-format concise
+        continue-on-error: true
+
+      - name: Lint changed Playwright audit code
+        run: ruff check src/accesspilot/modules/audits/engine.py tests/test_audit_engine.py
+
+      - name: Run mypy
+        run: mypy src
+
+      - name: Run pytest
+        env:
+          APP_ENV: test
+          DATABASE_URL: sqlite+aiosqlite:///:memory:
+          REDIS_URL: redis://localhost:6379/0
+          JWT_SECRET_KEY: ci-only-test-signing-key-at-least-32-characters-long
+        run: pytest -v
+
+  frontend:
+    name: Frontend Format, Lint, Unit, Build & E2E
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Check Prettier formatting
+        run: npm run format:check
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run Vitest unit & accessibility tests
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E & WCAG checks
+        run: npm run test:e2e
+
+  docker-compose-validate:
+    name: Validate Docker Compose Config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare example environment for validation
+        run: |
+          cp .env.example .env
+          sed -i 's/^POSTGRES_USER=.*/POSTGRES_USER=accesspilot/' .env
+          sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-placeholder-pass/' .env
+          sed -i 's/^POSTGRES_DB=.*/POSTGRES_DB=accesspilot/' .env
+
+      - name: Validate Compose configuration
+        run: docker compose -f docker-compose.yml -f ops/docker-compose.prod.yml config -q
